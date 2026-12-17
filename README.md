@@ -1,6 +1,6 @@
 # qing · 个人技术博客
 
-基于 [Astro](https://astro.build) 搭建的极简个人博客：https://maxluqing.github.io
+个人博客：https://maxluqing.github.io
 
 ## 本地开发
 
