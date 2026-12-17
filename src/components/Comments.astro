@@ -1,0 +1,65 @@
+<section class="comments-section" aria-label="评论区">
+  <h2 class="comments-heading">评论</h2>
+  <div id="giscus-container"></div>
+</section>
+
+<script is:inline>
+  (function initGiscus() {
+    const container = document.getElementById('giscus-container');
+    if (!container) return;
+
+    function getGiscusTheme() {
+      const current = document.documentElement.getAttribute('data-theme');
+      return current === 'dark' ? 'noborder_dark' : 'noborder_light';
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://giscus.app/client.js';
+    script.setAttribute('data-repo', 'maxluqing/maxluqing.github.io');
+    script.setAttribute('data-repo-id', 'R_kgDOWXLEvg');
+    script.setAttribute('data-category', 'Announcements');
+    script.setAttribute('data-category-id', 'DIC_kwDOWXLEvs4DNtSK');
+    script.setAttribute('data-mapping', 'pathname');
+    script.setAttribute('data-strict', '0');
+    script.setAttribute('data-reactions-enabled', '1');
+    script.setAttribute('data-emit-metadata', '0');
+    script.setAttribute('data-input-position', 'top');
+    script.setAttribute('data-theme', getGiscusTheme());
+    script.setAttribute('data-lang', 'zh-CN');
+    script.setAttribute('data-loading', 'lazy');
+    script.crossOrigin = 'anonymous';
+    script.async = true;
+
+    container.appendChild(script);
+
+    // Sync Giscus theme when user toggles site theme
+    const observer = new MutationObserver(() => {
+      const iframe = document.querySelector('iframe.giscus-frame');
+      if (!iframe || !iframe.contentWindow) return;
+      iframe.contentWindow.postMessage(
+        { giscus: { setConfig: { theme: getGiscusTheme() } } },
+        'https://giscus.app'
+      );
+    });
+
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+  })();
+</script>
+
+<style>
+  .comments-section {
+    margin-top: 48px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border);
+  }
+
+  .comments-heading {
+    margin: 0 0 20px;
+    font-size: 1.12rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+</style>
