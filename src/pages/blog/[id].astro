@@ -2,7 +2,6 @@
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Comments from '../../components/Comments.astro';
-import { SITE } from '../../data/site';
 import { getPublishedPosts, formatDate, getReadingTime } from '../../utils/posts';
 
 export async function getStaticPaths() {
@@ -73,32 +72,6 @@ const readingTime = getReadingTime(post.body);
           </div>
         </aside>
       )}
-    </div>
-
-    <!-- Author Sign-off -->
-    <div class="card author-signoff">
-      <img
-        src={SITE.author.avatar}
-        alt={SITE.author.name}
-        width="48"
-        height="48"
-        class="signoff-avatar"
-      />
-      <div class="signoff-info">
-        <div class="signoff-name">
-          <strong>{SITE.author.name}</strong>
-          <span class="mono">@{SITE.author.username}</span>
-        </div>
-        <p>{SITE.author.role} · 欢迎在 GitHub 交流讨论。</p>
-      </div>
-      <a
-        href={SITE.author.github}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="btn signoff-btn"
-      >
-        GitHub ↗
-      </a>
     </div>
 
     <!-- Prev / Next Navigation -->
@@ -347,7 +320,7 @@ const readingTime = getReadingTime(post.body);
   }
 
   .post-nav {
-    margin-top: 24px;
+    margin-top: 48px;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
