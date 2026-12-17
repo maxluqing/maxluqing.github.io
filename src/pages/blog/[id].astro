@@ -1,0 +1,401 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../data/site';
+import { getPublishedPosts, formatDate, getReadingTime } from '../../utils/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  return posts.map((post, index) => ({
+    params: { id: post.id },
+    props: {
+      post,
+      prevPost: posts[index + 1] ?? null,
+      nextPost: posts[index - 1] ?? null,
+    },
+  }));
+}
+
+const { post, prevPost, nextPost } = Astro.props;
+const { Content, headings } = await render(post);
+const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+const readingTime = getReadingTime(post.body);
+---
+
+<BaseLayout
+  title={post.data.title}
+  description={post.data.description}
+  activeNav="blog"
+>
+  <article class="container article-shell">
+    <div class="article-top-bar">
+      <a href="/blog" class="back-link">← 返回文章列表</a>
+    </div>
+
+    <header class="article-header">
+      <div class="article-meta-row">
+        <time class="mono" datetime={post.data.pubDate.toISOString()}>
+          {formatDate(post.data.pubDate)}
+        </time>
+        <span class="dot">·</span>
+        <span class="mono">{readingTime}</span>
+        {post.data.migratedFrom && (
+          <>
+            <span class="dot">·</span>
+            <span class="mono">迁移自 {post.data.migratedFrom}</span>
+          </>
+        )}
+      </div>
+
+      <h1 class="article-title">{post.data.title}</h1>
+      <p class="article-desc">{post.data.description}</p>
+    </header>
+
+    <div class:list={['article-layout', { 'has-toc': tocHeadings.length > 1 }]}>
+      <div class="prose article-content">
+        <Content />
+      </div>
+
+      {tocHeadings.length > 1 && (
+        <aside class="toc-sidebar" aria-label="文章目录">
+          <div class="toc-sticky">
+            <div class="toc-title">目录</div>
+            <ul class="toc-list">
+              {tocHeadings.map((h) => (
+                <li class:list={['toc-item', { 'toc-sub': h.depth === 3 }]}>
+                  <a href={`#${h.slug}`} class="toc-link" data-toc-link={h.slug}>
+                    {h.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </aside>
+      )}
+    </div>
+
+    <!-- Author Sign-off -->
+    <div class="card author-signoff">
+      <img
+        src={SITE.author.avatar}
+        alt={SITE.author.name}
+        width="48"
+        height="48"
+        class="signoff-avatar"
+      />
+      <div class="signoff-info">
+        <div class="signoff-name">
+          <strong>{SITE.author.name}</strong>
+          <span class="mono">@{SITE.author.username}</span>
+        </div>
+        <p>{SITE.author.role} · 欢迎在 GitHub 交流讨论。</p>
+      </div>
+      <a
+        href={SITE.author.github}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn signoff-btn"
+      >
+        GitHub ↗
+      </a>
+    </div>
+
+    <!-- Prev / Next Navigation -->
+    {(prevPost || nextPost) && (
+      <nav class="post-nav" aria-label="上下篇导航">
+        {nextPost ? (
+          <a href={`/blog/${nextPost.id}`} class="card card-interactive post-nav-card">
+            <span class="nav-dir">← 较新一篇</span>
+            <strong>{nextPost.data.title}</strong>
+          </a>
+        ) : (
+          <div />
+        )}
+        {prevPost ? (
+          <a href={`/blog/${prevPost.id}`} class="card card-interactive post-nav-card post-nav-right">
+            <span class="nav-dir">较早一篇 →</span>
+            <strong>{prevPost.data.title}</strong>
+          </a>
+        ) : (
+          <div />
+        )}
+      </nav>
+    )}
+  </article>
+</BaseLayout>
+
+<script is:inline>
+  // Add copy buttons to all code blocks
+  document.querySelectorAll('.prose pre.astro-code').forEach((pre) => {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'code-wrapper';
+    pre.parentNode?.insertBefore(wrapper, pre);
+    wrapper.appendChild(pre);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-code-btn';
+    btn.textContent = 'Copy';
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(pre.innerText);
+        btn.textContent = 'Copied!';
+        setTimeout(() => (btn.textContent = 'Copy'), 1600);
+      } catch {
+        btn.textContent = 'Failed';
+        setTimeout(() => (btn.textContent = 'Copy'), 1600);
+      }
+    });
+    wrapper.appendChild(btn);
+  });
+
+  // Scroll-spy for TOC
+  const tocLinks = Array.from(document.querySelectorAll('[data-toc-link]'));
+  if (tocLinks.length > 0) {
+    const headingEls = tocLinks
+      .map((link) => document.getElementById(link.dataset.tocLink || ''))
+      .filter(Boolean);
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const id = entry.target.id;
+            tocLinks.forEach((l) =>
+              l.classList.toggle('active', l.dataset.tocLink === id)
+            );
+          }
+        }
+      },
+      { rootMargin: '-80px 0px -70% 0px', threshold: 0 }
+    );
+
+    headingEls.forEach((el) => observer.observe(el));
+  }
+</script>
+
+<style>
+  .article-shell {
+    max-width: 980px;
+  }
+
+  .article-top-bar {
+    margin-bottom: 24px;
+  }
+
+  .back-link {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    transition: color 0.15s ease;
+  }
+
+  .back-link:hover {
+    color: var(--accent);
+  }
+
+  .article-header {
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .article-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+
+  .article-title {
+    margin: 16px 0 12px;
+    font-size: clamp(1.7rem, 3.2vw, 2.25rem);
+    line-height: 1.3;
+    letter-spacing: -0.025em;
+  }
+
+  .article-desc {
+    margin: 0;
+    font-size: 1.02rem;
+    line-height: 1.7;
+    color: var(--text-secondary);
+    max-width: 72ch;
+  }
+
+  .article-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 18px;
+  }
+
+  .tag-chip {
+    font-size: 0.8rem;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    transition: all 0.15s ease;
+  }
+
+  .tag-chip:hover {
+    border-color: var(--accent-border);
+    color: var(--accent);
+  }
+
+  .article-layout {
+    margin-top: 36px;
+  }
+
+  .article-layout.has-toc {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 220px;
+    gap: 44px;
+    align-items: start;
+  }
+
+  .article-content {
+    min-width: 0;
+    max-width: 72ch;
+  }
+
+  .toc-sidebar {
+    display: block;
+  }
+
+  .toc-sticky {
+    position: sticky;
+    top: 88px;
+    padding-left: 16px;
+    border-left: 1px solid var(--border);
+  }
+
+  .toc-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  .toc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .toc-sub {
+    padding-left: 12px;
+  }
+
+  .toc-link {
+    display: block;
+    font-size: 0.83rem;
+    line-height: 1.45;
+    color: var(--text-muted);
+    transition: color 0.15s ease;
+  }
+
+  .toc-link:hover,
+  .toc-link.active {
+    color: var(--accent);
+  }
+
+  .author-signoff {
+    margin-top: 56px;
+    padding: 20px 22px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .signoff-avatar {
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .signoff-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .signoff-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.96rem;
+  }
+
+  .signoff-name span {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .signoff-info p {
+    margin: 4px 0 0;
+    font-size: 0.86rem;
+    color: var(--text-secondary);
+  }
+
+  .post-nav {
+    margin-top: 24px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .post-nav-card {
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .post-nav-right {
+    text-align: right;
+  }
+
+  .nav-dir {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .post-nav-card strong {
+    font-size: 0.95rem;
+    line-height: 1.45;
+  }
+
+  @media (max-width: 920px) {
+    .article-layout.has-toc {
+      grid-template-columns: 1fr;
+    }
+
+    .toc-sidebar {
+      display: none;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .author-signoff {
+      flex-wrap: wrap;
+    }
+
+    .signoff-btn {
+      width: 100%;
+    }
+
+    .post-nav {
+      grid-template-columns: 1fr;
+    }
+
+    .post-nav-right {
+      text-align: left;
+    }
+  }
+</style>
