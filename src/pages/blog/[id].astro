@@ -83,7 +83,10 @@ const readingTime = getReadingTime(post.body);
             <strong>{nextPost.data.title}</strong>
           </a>
         ) : (
-          <div />
+          <div class="card post-nav-card post-nav-empty" aria-disabled="true">
+            <span class="nav-dir">← 较新一篇</span>
+            <span class="nav-empty-text">已经是最新一篇了</span>
+          </div>
         )}
         {prevPost ? (
           <a href={`/blog/${prevPost.id}`} class="card card-interactive post-nav-card post-nav-right">
@@ -91,7 +94,10 @@ const readingTime = getReadingTime(post.body);
             <strong>{prevPost.data.title}</strong>
           </a>
         ) : (
-          <div />
+          <div class="card post-nav-card post-nav-right post-nav-empty" aria-disabled="true">
+            <span class="nav-dir">较早一篇 →</span>
+            <span class="nav-empty-text">已经是最早一篇了</span>
+          </div>
         )}
       </nav>
     )}
@@ -344,6 +350,19 @@ const readingTime = getReadingTime(post.body);
 
   .post-nav-card strong {
     font-size: 0.95rem;
+    line-height: 1.45;
+  }
+
+  .post-nav-empty {
+    background: transparent;
+    border-style: dashed;
+    box-shadow: none;
+    opacity: 0.72;
+  }
+
+  .nav-empty-text {
+    font-size: 0.92rem;
+    color: var(--text-muted);
     line-height: 1.45;
   }
 
