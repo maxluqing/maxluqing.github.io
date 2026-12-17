@@ -14,9 +14,9 @@ export const SITE = {
     joinedYear: 2015,
     bio: 'iOS 小学生，且将新火试新茶。',
     skills: [
-      { group: '网络与协议', items: ['QUIC', 'MoQT', 'Network.framework', 'C++'] },
+      { group: '网络与协议', items: ['QUIC', 'HTTP', 'TCP'] },
       { group: 'iOS 开发', items: ['Objective-C', 'Swift', 'UIKit', '加解密'] },
-      { group: '其他', items: ['Python', 'Git', 'Astro'] },
+      { group: '其他', items: ['Python', 'C++'] },
     ],
   },
 };
