@@ -15,7 +15,7 @@ export const SITE = {
     bio: 'iOS 小学生，且将新火试新茶。',
     skills: [
       { group: '网络与协议', items: ['QUIC', 'HTTP', 'TCP'] },
-      { group: 'iOS 开发', items: ['Objective-C', 'Swift', 'UIKit', '加解密'] },
+      { group: 'iOS 开发', items: ['Objective-C', 'Swift', 'WKWebView', '加解密'] },
       { group: '其他', items: ['Python', 'C++'] },
     ],
   },
