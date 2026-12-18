@@ -1,6 +1,6 @@
 export const SITE = {
-  title: 'qing · 技术日志',
-  shortTitle: 'qing.',
+  title: 'qing',
+  shortTitle: 'qing',
   description: 'iOS 小学生，且将新火试新茶。',
   url: 'https://maxluqing.github.io',
   author: {
