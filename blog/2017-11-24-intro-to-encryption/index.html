@@ -1,0 +1,292 @@
+<!DOCTYPE html><html lang="zh-CN" data-astro-cid-37fxchfa> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>浅谈加密 · qing</title><meta name="description" content="系统梳理对称加密（AES / DES）、非对称加密（RSA / OpenSSL）、哈希函数（MD5 / SHA / HMAC）、数字签名以及 iOS 平台的 CommonCrypto 与 Security.framework 实践。"><link rel="canonical" href="https://maxluqing.github.io/blog/2017-11-24-intro-to-encryption/"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"><link rel="alternate" type="application/rss+xml" title="qing" href="/rss.xml"><meta property="og:type" content="website"><meta property="og:title" content="浅谈加密 · qing"><meta property="og:description" content="系统梳理对称加密（AES / DES）、非对称加密（RSA / OpenSSL）、哈希函数（MD5 / SHA / HMAC）、数字签名以及 iOS 平台的 CommonCrypto 与 Security.framework 实践。"><meta property="og:url" content="https://maxluqing.github.io/blog/2017-11-24-intro-to-encryption/"><script>
+      (function () {
+        const stored = localStorage.getItem('theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = stored || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script><link rel="stylesheet" href="/_astro/about.Dv2cfThi.css">
+<style>.comments-section[data-astro-cid-jvxsf75u]{margin-top:48px;padding-top:32px;border-top:1px solid var(--border)}.comments-heading[data-astro-cid-jvxsf75u]{margin:0 0 20px;font-size:1.12rem;font-weight:700;letter-spacing:-.015em}.article-shell[data-astro-cid-gsbvazvt]{max-width:980px}.article-top-bar[data-astro-cid-gsbvazvt]{margin-bottom:24px}.back-link[data-astro-cid-gsbvazvt]{font-size:.88rem;color:var(--text-muted);transition:color .15s ease}.back-link[data-astro-cid-gsbvazvt]:hover{color:var(--accent)}.article-header[data-astro-cid-gsbvazvt]{padding-bottom:28px;border-bottom:1px solid var(--border)}.article-meta-row[data-astro-cid-gsbvazvt]{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:.84rem;color:var(--text-muted)}.article-title[data-astro-cid-gsbvazvt]{margin:16px 0 12px;font-size:clamp(1.7rem,3.2vw,2.25rem);line-height:1.3;letter-spacing:-.025em}.article-desc[data-astro-cid-gsbvazvt]{margin:0;font-size:1.02rem;line-height:1.7;color:var(--text-secondary);max-width:72ch}.article-tags[data-astro-cid-gsbvazvt]{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.tag-chip[data-astro-cid-gsbvazvt]{font-size:.8rem;padding:3px 10px;border-radius:999px;background:var(--bg-subtle);border:1px solid var(--border);color:var(--text-secondary);transition:all .15s ease}.tag-chip[data-astro-cid-gsbvazvt]:hover{border-color:var(--accent-border);color:var(--accent)}.article-layout[data-astro-cid-gsbvazvt]{margin-top:36px}.article-layout[data-astro-cid-gsbvazvt].has-toc{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:44px;align-items:start}.article-content[data-astro-cid-gsbvazvt]{min-width:0;max-width:72ch}.toc-sidebar[data-astro-cid-gsbvazvt]{display:block}.toc-sticky[data-astro-cid-gsbvazvt]{position:sticky;top:88px;padding-left:16px;border-left:1px solid var(--border)}.toc-title[data-astro-cid-gsbvazvt]{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin-bottom:12px}.toc-list[data-astro-cid-gsbvazvt]{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}.toc-sub[data-astro-cid-gsbvazvt]{padding-left:12px}.toc-link[data-astro-cid-gsbvazvt]{display:block;font-size:.83rem;line-height:1.45;color:var(--text-muted);transition:color .15s ease}.toc-link[data-astro-cid-gsbvazvt]:hover,.toc-link[data-astro-cid-gsbvazvt].active{color:var(--accent)}.author-signoff[data-astro-cid-gsbvazvt]{margin-top:56px;padding:20px 22px;display:flex;align-items:center;gap:16px}.signoff-avatar[data-astro-cid-gsbvazvt]{border-radius:50%;border:1px solid var(--border);flex-shrink:0}.signoff-info[data-astro-cid-gsbvazvt]{flex:1;min-width:0}.signoff-name[data-astro-cid-gsbvazvt]{display:flex;align-items:center;gap:8px;font-size:.96rem}.signoff-name[data-astro-cid-gsbvazvt] span[data-astro-cid-gsbvazvt]{font-size:.82rem;color:var(--text-muted)}.signoff-info[data-astro-cid-gsbvazvt] p[data-astro-cid-gsbvazvt]{margin:4px 0 0;font-size:.86rem;color:var(--text-secondary)}.post-nav[data-astro-cid-gsbvazvt]{margin-top:48px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.post-nav-card[data-astro-cid-gsbvazvt]{padding:18px 20px;display:flex;flex-direction:column;gap:6px}.post-nav-right[data-astro-cid-gsbvazvt]{text-align:right}.nav-dir[data-astro-cid-gsbvazvt]{font-size:.78rem;color:var(--text-muted)}.post-nav-card[data-astro-cid-gsbvazvt] strong[data-astro-cid-gsbvazvt]{font-size:.95rem;line-height:1.45}.post-nav-empty[data-astro-cid-gsbvazvt]{background:transparent;border-style:dashed;box-shadow:none;opacity:.72}.nav-empty-text[data-astro-cid-gsbvazvt]{font-size:.92rem;color:var(--text-muted);line-height:1.45}@media(max-width:920px){.article-layout[data-astro-cid-gsbvazvt].has-toc{grid-template-columns:1fr}.toc-sidebar[data-astro-cid-gsbvazvt]{display:none}}@media(max-width:640px){.author-signoff[data-astro-cid-gsbvazvt]{flex-wrap:wrap}.signoff-btn[data-astro-cid-gsbvazvt]{width:100%}.post-nav[data-astro-cid-gsbvazvt]{grid-template-columns:1fr}.post-nav-right[data-astro-cid-gsbvazvt]{text-align:left}}
+</style></head> <body data-astro-cid-37fxchfa> <header class="site-header" data-astro-cid-37fxchfa> <div class="container header-inner" data-astro-cid-37fxchfa> <a href="/" class="brand" aria-label="qing" data-astro-cid-37fxchfa> <span class="brand-mark" data-astro-cid-37fxchfa>Q</span> <span class="brand-text" data-astro-cid-37fxchfa>qing</span> </a> <nav class="nav-links" aria-label="主导航" data-astro-cid-37fxchfa> <a href="/" class="nav-link" data-astro-cid-37fxchfa> 首页 </a><a href="/blog" class="nav-link active" data-astro-cid-37fxchfa> 文章 </a><a href="/about" class="nav-link" data-astro-cid-37fxchfa> 关于 </a> </nav> <div class="header-actions" data-astro-cid-37fxchfa> <a href="https://github.com/maxluqing" target="_blank" rel="noopener noreferrer" class="icon-btn" aria-label="GitHub" title="GitHub (@maxluqing)" data-astro-cid-37fxchfa> <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" data-astro-cid-37fxchfa> <path d="M12 0.297C5.37 0.297 0 5.67 0 12.297c0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222 0 1.606-.015 2.896-.015 3.286 0 .315.216.69.825.57C20.565 22.092 24 17.592 24 12.297 24 5.67 18.627.297 12 .297z" data-astro-cid-37fxchfa></path> </svg> </a> <a href="/rss.xml" class="icon-btn" aria-label="RSS 订阅" title="RSS 订阅" data-astro-cid-37fxchfa> <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-astro-cid-37fxchfa> <path d="M4 11a9 9 0 0 1 9 9" data-astro-cid-37fxchfa></path> <path d="M4 4a16 16 0 0 1 16 16" data-astro-cid-37fxchfa></path> <circle cx="5" cy="19" r="1" data-astro-cid-37fxchfa></circle> </svg> </a> <button id="theme-toggle" class="icon-btn" type="button" aria-label="切换浅色/深色主题" title="切换浅色/深色主题" data-astro-cid-37fxchfa> <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-astro-cid-37fxchfa> <circle cx="12" cy="12" r="4" data-astro-cid-37fxchfa></circle> <path d="M12 2v2" data-astro-cid-37fxchfa></path> <path d="M12 20v2" data-astro-cid-37fxchfa></path> <path d="m4.93 4.93 1.41 1.41" data-astro-cid-37fxchfa></path> <path d="m17.66 17.66 1.41 1.41" data-astro-cid-37fxchfa></path> <path d="M2 12h2" data-astro-cid-37fxchfa></path> <path d="M20 12h2" data-astro-cid-37fxchfa></path> <path d="m6.34 17.66-1.41 1.41" data-astro-cid-37fxchfa></path> <path d="m19.07 4.93-1.41 1.41" data-astro-cid-37fxchfa></path> </svg> <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-astro-cid-37fxchfa> <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" data-astro-cid-37fxchfa></path> </svg> </button> </div> </div> </header> <main data-astro-cid-37fxchfa>  <article class="container article-shell" data-astro-cid-gsbvazvt> <div class="article-top-bar" data-astro-cid-gsbvazvt> <a href="/blog" class="back-link" data-astro-cid-gsbvazvt>← 返回文章列表</a> </div> <header class="article-header" data-astro-cid-gsbvazvt> <div class="article-meta-row" data-astro-cid-gsbvazvt> <time class="mono" datetime="2017-11-24T00:00:00.000Z" data-astro-cid-gsbvazvt> 2017-11-24 </time> <span class="dot" data-astro-cid-gsbvazvt>·</span> <span class="mono" data-astro-cid-gsbvazvt>6 分钟阅读</span>  <span class="dot" data-astro-cid-gsbvazvt>·</span> <span class="mono" data-astro-cid-gsbvazvt>迁移自 lq9869.github.io</span>  </div> <h1 class="article-title" data-astro-cid-gsbvazvt>浅谈加密</h1> <p class="article-desc" data-astro-cid-gsbvazvt>系统梳理对称加密（AES / DES）、非对称加密（RSA / OpenSSL）、哈希函数（MD5 / SHA / HMAC）、数字签名以及 iOS 平台的 CommonCrypto 与 Security.framework 实践。</p> </header> <div class="article-layout has-toc" data-astro-cid-gsbvazvt> <div class="prose article-content" data-astro-cid-gsbvazvt> <blockquote>
+<p>本文迁移自 2017 年旧博客 <a href="https://github.com/maxluqing/lq9869.github.io"><code>lq9869.github.io</code></a>，配套示例代码见 GitHub 仓库 <a href="https://github.com/maxluqing/QTEncryptDemo"><code>QTEncryptDemo</code></a>。</p>
+</blockquote>
+<h2 id="什么是加密">什么是加密？</h2>
+<blockquote>
+<p><a href="https://baike.baidu.com/item/%E5%8A%A0%E5%AF%86%E7%AE%97%E6%B3%95">数据加密</a>的基本过程就是对原来为明文的文件或数据按某种算法进行处理，使其成为不可读的一段代码，通常称为“密文”，使其只能在输入相应的密钥之后才能显示出本来内容，通过这样的途径来达到保护数据不被非法人窃取、阅读的目的。该过程的逆过程为解密，即将该编码信息转化为其原来数据的过程。</p>
+</blockquote>
+<h2 id="分类">分类</h2>
+<p>计算机安全中使用的加密主要有：</p>
+<ul>
+<li><code>对称加密</code>（DES、3DES、DESX、Blowfish、IDEA、RC4、RC5、RC6 和 AES）</li>
+<li><code>非对称式加密</code>（RSA、ECC（移动设备用）、Diffie-Hellman、El Gamal、椭圆曲线、DSA（数字签名用））</li>
+<li><code>“哈希函数”</code>（本质上说不是加密算法，因为无法解密，准确来说是一种摘要/签名基础算法）</li>
+</ul>
+<h3 id="1-密钥">1. 密钥</h3>
+<p>在密码学中，<code>密钥</code>（key，又常称金钥）是指某个用来完成加密、解密、完整性验证等密码学应用的秘密信息。</p>
+<h3 id="2-对称加密">2. 对称加密</h3>
+<p>即信息的发送方和接收方使用同一个密钥去加密和解密数据。它的最大优势是加/解密速度快，适合于对大数据量进行加密，但密钥管理困难。常见的对称加密算法有：<code>DES 算法、3DES 算法、TDEA 算法、Blowfish 算法、RC5 算法、IDEA 算法以及普及最广的 AES 算法</code>。</p>
+<h4 id="21-存在的问题">2.1 存在的问题</h4>
+<ul>
+<li><code>密钥难于管理</code>：假设两个用户需要使用对称加密方法交换数据，若企业内用户有 n 个，两两通信的密钥分发将成为噩梦；对称加密的安全性高度依赖密钥保密。</li>
+<li><code>无法解决消息确认的问题</code>：不能实现数字签名。</li>
+<li><code>通信双方密钥交换问题</code>。</li>
+</ul>
+<h4 id="22-具体实现aes-与-ios-commoncrypto">2.2 具体实现（AES 与 iOS CommonCrypto）</h4>
+<p>在以上对称算法中，早期使用较多的 DES 已被安全性更高的 <code>AES（Advanced Encryption Standard）</code> 算法所替代。</p>
+<p>AES 支持三种长度的密钥：128 位、192 位、256 位。平时所说的 AES128、AES192、AES256 就是指不同密钥长度的使用。从安全性来看 AES256 最高，从性能来看 AES128 最快，本质在于加密处理轮数不同。</p>
+<p>在 iOS 中可以使用 <code>CommonCrypto.framework</code> 进行 AES 加密和解密（具体实例可见 <a href="https://github.com/maxluqing/QTEncryptDemo"><code>QTEncryptDemo</code></a>）：</p>
+<pre class="astro-code astro-code-themes github-light github-dark" style="background-color:#fff;--shiki-dark-bg:#24292e;color:#24292e;--shiki-dark:#e1e4e8; overflow-x: auto; white-space: pre-wrap; word-wrap: break-word;" tabindex="0" data-language="objc"><code><span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">CCCryptorStatus </span><span style="color:#6F42C1;--shiki-dark:#B392F0">CCCrypt</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    CCOperation </span><span style="color:#E36209;--shiki-dark:#FFAB70">op</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,         </span><span style="color:#6A737D;--shiki-dark:#6A737D">/* kCCEncrypt, etc. 加密或者解密 */</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    CCAlgorithm </span><span style="color:#E36209;--shiki-dark:#FFAB70">alg</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,        </span><span style="color:#6A737D;--shiki-dark:#6A737D">/* kCCAlgorithmAES128, etc. 具体算法 AES、DES... */</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    CCOptions </span><span style="color:#E36209;--shiki-dark:#FFAB70">options</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,      </span><span style="color:#6A737D;--shiki-dark:#6A737D">/* kCCOptionPKCS7Padding, etc. 填充方式与 ECB/CBC(默认) */</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    const</span><span style="color:#D73A49;--shiki-dark:#F97583"> void</span><span style="color:#D73A49;--shiki-dark:#F97583"> *</span><span style="color:#E36209;--shiki-dark:#FFAB70">key</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    size_t</span><span style="color:#E36209;--shiki-dark:#FFAB70"> keyLength</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    const</span><span style="color:#D73A49;--shiki-dark:#F97583"> void</span><span style="color:#D73A49;--shiki-dark:#F97583"> *</span><span style="color:#E36209;--shiki-dark:#FFAB70">iv</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,         </span><span style="color:#6A737D;--shiki-dark:#6A737D">/* optional initialization vector 初始向量 */</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    const</span><span style="color:#D73A49;--shiki-dark:#F97583"> void</span><span style="color:#D73A49;--shiki-dark:#F97583"> *</span><span style="color:#E36209;--shiki-dark:#FFAB70">dataIn</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,     </span><span style="color:#6A737D;--shiki-dark:#6A737D">/* optional per op and alg */</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    size_t</span><span style="color:#E36209;--shiki-dark:#FFAB70"> dataInLength</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    void</span><span style="color:#D73A49;--shiki-dark:#F97583"> *</span><span style="color:#E36209;--shiki-dark:#FFAB70">dataOut</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,          </span><span style="color:#6A737D;--shiki-dark:#6A737D">/* data RETURNED here */</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    size_t</span><span style="color:#E36209;--shiki-dark:#FFAB70"> dataOutAvailable</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    size_t</span><span style="color:#D73A49;--shiki-dark:#F97583"> *</span><span style="color:#E36209;--shiki-dark:#FFAB70">dataOutMoved</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">    __OSX_AVAILABLE_STARTING</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(__MAC_10_4, __IPHONE_2_0);</span></span></code></pre>
+<ul>
+<li>
+<p><strong>填充方式（Padding）</strong>：
+AES 将明文拆分为独立的 128-bit 明文块分别加密。如果最后一块不足 128-bit，就需要进行填充：</p>
+<ul>
+<li><code>kCCOptionPKCS7Padding</code>：iOS <code>CCOptions</code> 提供的填充方式，兼容 <code>PKCS5Padding</code>。</li>
+<li><code>PKCS5Padding</code>：若明文块少于 16 字节，在末尾补足缺少的字节数，且每个补位字节的值等于缺少的字节数。例如缺少 6 个字节则补 6 个 <code>0x06</code>。</li>
+<li><code>ISO10126Padding</code>：不足 16 字节时，最后一个字节记录缺少的字节数，其余补位填充随机数。</li>
+</ul>
+</li>
+<li>
+<p><strong>AES 工作模式（iOS 常用两种）</strong>：</p>
+<ul>
+<li><code>ECB（Electronic Codebook）</code>：每个明文块独立加密。优点是简单、可并行；缺点是相同明文块会产生相同密文块，安全性较弱。</li>
+<li><code>CBC（Cipher Block Chaining）</code>：引入初始向量 <code>IV（Initialization Vector）</code>，类似“加盐”。首个明文块与 IV 异或，后续每个明文块与前一个密文块异或后再加密，安全性更高，但无法并行计算。</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="3-非对称加密">3. 非对称加密</h2>
+<p>加密和解密使用不同的钥匙：公开的称为<strong>公钥</strong>，保密的称为<strong>私钥</strong>。发送方用公钥加密，接收方用私钥解密。非对称加密计算开销较大，但非常灵活，常用于数字签名和密钥交换。</p>
+<blockquote>
+<p>非对称加密通常用于建立共享通信信道。由于计算昂贵，通信双方一般先用非对称加密交换对称密钥，再使用更快的对称加密算法传输实际业务数据。</p>
+</blockquote>
+<p>常见的非对称算法有：<code>RSA</code>、<code>ECC（移动设备常用）</code>、<code>Diffie-Hellman</code>、<code>El Gamal</code>、<code>DSA（数字签名）</code>。</p>
+<h3 id="31-加密过程alice-与-bob">3.1 加密过程（Alice 与 Bob）</h3>
+<ol>
+<li>Alice 生成一对密钥：保密的私钥与公开的公钥；</li>
+<li>Alice 将公钥发送给 Bob（私钥无法由公钥推导）；</li>
+<li>Alice 可用私钥对消息签名，Bob 用 Alice 的公钥验证，确保消息确实来自 Alice；</li>
+<li>Bob 用 Alice 的公钥加密消息发送给 Alice，只有持有私钥的 Alice 才能解密。</li>
+</ol>
+<p><em>中间人风险</em>：如果 Eve 偷偷将 Bob 电脑里保存的 Alice 公钥替换成自己的公钥，Eve 就可以冒充 Alice。这也是数字证书和 CA 信任链存在的原因。</p>
+<h3 id="32-存在的问题">3.2 存在的问题</h3>
+<ul>
+<li>公钥对外公开，仅用公钥加密无法证明发送方身份（需配合数字签名）；</li>
+<li>私钥加密（签名）的内容，任何持有公钥的人都能解开；</li>
+<li>运算速度慢，不适合大流量通信。</li>
+</ul>
+<h3 id="33-具体实现rsasecurityframework-与-openssl">3.3 具体实现（RSA、Security.framework 与 OpenSSL）</h3>
+<p>在 iOS 中可以使用 <code>&#x3C;Security/Security.h></code> 实现 RSA 加解密：</p>
+<pre class="astro-code astro-code-themes github-light github-dark" style="background-color:#fff;--shiki-dark-bg:#24292e;color:#24292e;--shiki-dark:#e1e4e8; overflow-x: auto; white-space: pre-wrap; word-wrap: break-word;" tabindex="0" data-language="objc"><code><span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D">// 生成公钥和私钥</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">OSStatus</span><span style="color:#6F42C1;--shiki-dark:#B392F0"> SecKeyGeneratePair</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    CFDictionaryRef </span><span style="color:#E36209;--shiki-dark:#FFAB70">parameters</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    SecKeyRef </span><span style="color:#D73A49;--shiki-dark:#F97583">*</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> _Nullable CF_RETURNS_RETAINED </span><span style="color:#E36209;--shiki-dark:#FFAB70">publicKey</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    SecKeyRef </span><span style="color:#D73A49;--shiki-dark:#F97583">*</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> _Nullable CF_RETURNS_RETAINED privateKey</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:#6F42C1;--shiki-dark:#B392F0">__OSX_AVAILABLE_STARTING</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(__MAC_10_7, __IPHONE_2_0);</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D">// 加密</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">OSStatus</span><span style="color:#6F42C1;--shiki-dark:#B392F0"> SecKeyEncrypt</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    SecKeyRef       </span><span style="color:#E36209;--shiki-dark:#FFAB70">key</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    SecPadding      </span><span style="color:#E36209;--shiki-dark:#FFAB70">padding</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    const</span><span style="color:#D73A49;--shiki-dark:#F97583"> uint8_t</span><span style="color:#D73A49;--shiki-dark:#F97583">   *</span><span style="color:#E36209;--shiki-dark:#FFAB70">plainText</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    size_t</span><span style="color:#E36209;--shiki-dark:#FFAB70">          plainTextLen</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    uint8_t</span><span style="color:#D73A49;--shiki-dark:#F97583">         *</span><span style="color:#E36209;--shiki-dark:#FFAB70">cipherText</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    size_t</span><span style="color:#D73A49;--shiki-dark:#F97583">          *</span><span style="color:#24292E;--shiki-dark:#E1E4E8">cipherTextLen</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:#6F42C1;--shiki-dark:#B392F0">__OSX_AVAILABLE_STARTING</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(__MAC_10_7, __IPHONE_2_0);</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D">// 解密</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">OSStatus</span><span style="color:#6F42C1;--shiki-dark:#B392F0"> SecKeyDecrypt</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    SecKeyRef       </span><span style="color:#E36209;--shiki-dark:#FFAB70">key</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,                </span><span style="color:#6A737D;--shiki-dark:#6A737D">/* Private key */</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    SecPadding      </span><span style="color:#E36209;--shiki-dark:#FFAB70">padding</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,            </span><span style="color:#6A737D;--shiki-dark:#6A737D">/* kSecPaddingNone / PKCS1 / OAEP */</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    const</span><span style="color:#D73A49;--shiki-dark:#F97583"> uint8_t</span><span style="color:#D73A49;--shiki-dark:#F97583">   *</span><span style="color:#E36209;--shiki-dark:#FFAB70">cipherText</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    size_t</span><span style="color:#E36209;--shiki-dark:#FFAB70">          cipherTextLen</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    uint8_t</span><span style="color:#D73A49;--shiki-dark:#F97583">         *</span><span style="color:#E36209;--shiki-dark:#FFAB70">plainText</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    size_t</span><span style="color:#D73A49;--shiki-dark:#F97583">          *</span><span style="color:#24292E;--shiki-dark:#E1E4E8">plainTextLen</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:#6F42C1;--shiki-dark:#B392F0">__OSX_AVAILABLE_STARTING</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(__MAC_10_7, __IPHONE_2_0);</span></span></code></pre>
+<p>如果服务端下发的是 PEM 格式公钥文件（Base64 编码的裸公钥字符串），而非标准的 <code>.cer</code> / <code>.crt</code> 证书：</p>
+<pre class="astro-code astro-code-themes github-light github-dark" style="background-color:#fff;--shiki-dark-bg:#24292e;color:#24292e;--shiki-dark:#e1e4e8; overflow-x: auto; white-space: pre-wrap; word-wrap: break-word;" tabindex="0" data-language="text"><code><span class="line"><span>-----BEGIN PUBLIC KEY-----</span></span>
+<span class="line"><span>MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDNiCH4fHkohPMNqQJPGZZKZc39</span></span>
+<span class="line"><span>4AFNAf6ddAFOQ5nFXAjrDQYKsZV90bsnFLftOA0mFapuu8xKH5d0C60lphnYPBh0</span></span>
+<span class="line"><span>LwwOJEByrbXk4QxjTIXIYmvHTyvcL4YhG02YyYmdJ4MIdjvRaSvyBscpAUciN0RN</span></span>
+<span class="line"><span>YkFjT6X2H59jZ4MriQIDAQAB</span></span>
+<span class="line"><span>-----END PUBLIC KEY-----</span></span></code></pre>
+<p>早期使用 <code>Security.framework</code> 直接读取不够方便，此时可以借助静态链接的 <strong>OpenSSL</strong> API 读取 PEM 密钥：</p>
+<pre class="astro-code astro-code-themes github-light github-dark" style="background-color:#fff;--shiki-dark-bg:#24292e;color:#24292e;--shiki-dark:#e1e4e8; overflow-x: auto; white-space: pre-wrap; word-wrap: break-word;" tabindex="0" data-language="objc"><code><span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D">// 从接口请求公钥，并保存到沙盒</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">NSString</span><span style="color:#D73A49;--shiki-dark:#F97583"> *</span><span style="color:#24292E;--shiki-dark:#E1E4E8">docDir </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> [</span><span style="color:#005CC5;--shiki-dark:#79B8FF">NSSearchPathForDirectoriesInDomains</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:#005CC5;--shiki-dark:#79B8FF">NSDocumentDirectory</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#005CC5;--shiki-dark:#79B8FF">NSUserDomainMask</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#005CC5;--shiki-dark:#79B8FF">YES</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:#005CC5;--shiki-dark:#79B8FF">lastObject</span><span style="color:#24292E;--shiki-dark:#E1E4E8">];</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">NSString</span><span style="color:#D73A49;--shiki-dark:#F97583"> *</span><span style="color:#24292E;--shiki-dark:#E1E4E8">filePath </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> [docDir </span><span style="color:#005CC5;--shiki-dark:#79B8FF">stringByAppendingPathComponent:</span><span style="color:#032F62;--shiki-dark:#9ECBFF">@"public_key.pem"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">];</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">[key </span><span style="color:#005CC5;--shiki-dark:#79B8FF">writeToFile:</span><span style="color:#24292E;--shiki-dark:#E1E4E8">filePath </span><span style="color:#005CC5;--shiki-dark:#79B8FF">atomically:YES</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> encoding:NSUTF8StringEncoding</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> error:NULL</span><span style="color:#24292E;--shiki-dark:#E1E4E8">];</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D">// 使用 OpenSSL 读取密钥</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">-</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> (</span><span style="color:#D73A49;--shiki-dark:#F97583">BOOL</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)importRSAKeyWithType:(KeyType)type {</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    FILE </span><span style="color:#D73A49;--shiki-dark:#F97583">*</span><span style="color:#24292E;--shiki-dark:#E1E4E8">file;</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">    NSString</span><span style="color:#D73A49;--shiki-dark:#F97583"> *</span><span style="color:#24292E;--shiki-dark:#E1E4E8">keyName </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> type </span><span style="color:#D73A49;--shiki-dark:#F97583">==</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> KeyTypePublic </span><span style="color:#D73A49;--shiki-dark:#F97583">?</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> @"public_key"</span><span style="color:#D73A49;--shiki-dark:#F97583"> :</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> @"private_key"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">;</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">    NSString</span><span style="color:#D73A49;--shiki-dark:#F97583"> *</span><span style="color:#24292E;--shiki-dark:#E1E4E8">docDir </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> [</span><span style="color:#005CC5;--shiki-dark:#79B8FF">NSSearchPathForDirectoriesInDomains</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:#005CC5;--shiki-dark:#79B8FF">NSDocumentDirectory</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#005CC5;--shiki-dark:#79B8FF">NSUserDomainMask</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#005CC5;--shiki-dark:#79B8FF">YES</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:#005CC5;--shiki-dark:#79B8FF">lastObject</span><span style="color:#24292E;--shiki-dark:#E1E4E8">];</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">    NSString</span><span style="color:#D73A49;--shiki-dark:#F97583"> *</span><span style="color:#24292E;--shiki-dark:#E1E4E8">keyPath </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> [docDir </span><span style="color:#005CC5;--shiki-dark:#79B8FF">stringByAppendingPathComponent:</span><span style="color:#24292E;--shiki-dark:#E1E4E8">[</span><span style="color:#005CC5;--shiki-dark:#79B8FF">NSString</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> stringWithFormat:</span><span style="color:#032F62;--shiki-dark:#9ECBFF">@"</span><span style="color:#005CC5;--shiki-dark:#79B8FF">%@</span><span style="color:#032F62;--shiki-dark:#9ECBFF">.pem"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, keyName]];</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    file </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#6F42C1;--shiki-dark:#B392F0"> fopen</span><span style="color:#24292E;--shiki-dark:#E1E4E8">([keyPath </span><span style="color:#005CC5;--shiki-dark:#79B8FF">UTF8String</span><span style="color:#24292E;--shiki-dark:#E1E4E8">], </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"rb"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">);</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> (</span><span style="color:#005CC5;--shiki-dark:#79B8FF">NULL</span><span style="color:#D73A49;--shiki-dark:#F97583"> !=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> file) {</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> (type </span><span style="color:#D73A49;--shiki-dark:#F97583">==</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> KeyTypePublic) {</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">            _rsa </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#6F42C1;--shiki-dark:#B392F0"> PEM_read_RSA_PUBKEY</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(file, </span><span style="color:#005CC5;--shiki-dark:#79B8FF">NULL</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#005CC5;--shiki-dark:#79B8FF">NULL</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#005CC5;--shiki-dark:#79B8FF">NULL</span><span style="color:#24292E;--shiki-dark:#E1E4E8">);</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">            assert</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(_rsa </span><span style="color:#D73A49;--shiki-dark:#F97583">!=</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> NULL</span><span style="color:#24292E;--shiki-dark:#E1E4E8">);</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        } </span><span style="color:#D73A49;--shiki-dark:#F97583">else</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> {</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">            _rsa </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#6F42C1;--shiki-dark:#B392F0"> PEM_read_RSAPrivateKey</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(file, </span><span style="color:#005CC5;--shiki-dark:#79B8FF">NULL</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#005CC5;--shiki-dark:#79B8FF">NULL</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#005CC5;--shiki-dark:#79B8FF">NULL</span><span style="color:#24292E;--shiki-dark:#E1E4E8">);</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">            assert</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(_rsa </span><span style="color:#D73A49;--shiki-dark:#F97583">!=</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> NULL</span><span style="color:#24292E;--shiki-dark:#E1E4E8">);</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        }</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">        fclose</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(file);</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        return</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> (_rsa </span><span style="color:#D73A49;--shiki-dark:#F97583">!=</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> NULL</span><span style="color:#24292E;--shiki-dark:#E1E4E8">);</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    }</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    return</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> NO</span><span style="color:#24292E;--shiki-dark:#E1E4E8">;</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">}</span></span></code></pre>
+<p>在 macOS 上使用 OpenSSL 生成密钥对的常用命令：</p>
+<pre class="astro-code astro-code-themes github-light github-dark" style="background-color:#fff;--shiki-dark-bg:#24292e;color:#24292e;--shiki-dark:#e1e4e8; overflow-x: auto; white-space: pre-wrap; word-wrap: break-word;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D"># 生成 1024 位 RSA 私钥（生产环境建议 2048 位及以上）</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">openssl</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> genrsa</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> -out</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> rsa_private_key.pem</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 1024</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D"># 导出公钥</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">openssl</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> rsa</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> -in</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> rsa_private_key.pem</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> -out</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> rsa_public_key.pem</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> -pubout</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D"># 转换为 PKCS8 格式私钥</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">openssl</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> pkcs8</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> -topk8</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> -in</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> rsa_private_key.pem</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> -out</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> pkcs8_rsa_private_key.pem</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> -nocrypt</span></span></code></pre>
+<hr>
+<h2 id="4-哈希函数">4. 哈希函数</h2>
+<p>哈希函数（散列函数）能将任意长度的输入映射为固定长度的消息摘要，且过程不可逆。常见算法包括：<code>CRC 系列</code>、<code>MD 系列</code>、<code>SHA 系列</code>、<code>HMAC 系列</code>等。</p>
+<p>以 iOS 开发中曾常见的 <code>MD5</code> 为例，其核心特性包括：</p>
+<ul>
+<li><strong>压缩性</strong>：任意长度输入均输出 128-bit 摘要；</li>
+<li><strong>容易计算</strong>：正向计算开销低；</li>
+<li><strong>抗修改性</strong>：原数据修改哪怕 1 字节，摘要也会发生显著变化；</li>
+<li><strong>抗碰撞性</strong>：寻找两个产生相同摘要的不同输入极其困难（注意：MD5 与 SHA-1 现已在密码学上被攻破，新项目应使用 SHA-256 及以上算法）。</li>
+</ul>
+<p>在 iOS 中导入 <code>CommonCrypto/CommonDigest.h</code> 即可计算 MD5 / SHA 摘要。</p>
+<ul>
+<li><strong>SHA 系列</strong>：包括 <code>SHA-1</code>（160-bit）、<code>SHA-2</code>（SHA-224 / SHA-256 / SHA-384 / SHA-512）以及 <code>SHA-3</code>。不同版本用于在安全性、性能与存储空间之间权衡。</li>
+<li><strong>HMAC</strong>：将密钥与哈希算法结合（如 <code>HMAC-SHA256</code>），用于同时验证消息完整性与发送者身份。</li>
+</ul>
+<hr>
+<h2 id="5-数字签名与数字证书">5. 数字签名与数字证书</h2>
+<p>数字签名可以理解为<strong>摘要算法 + 非对称加密</strong>的综合应用：先对原文计算摘要，再用发送者私钥对摘要签名；接收方用公钥解开签名并与自己计算的原文摘要比对，即可验证消息未被篡改且来源可信。</p>
+<p>延伸阅读：<a href="http://www.ruanyifeng.com/blog/2011/08/what_is_a_digital_signature.html">数字签名是什么？—— 阮一峰</a></p>
+<hr>
+<h2 id="其他补充接口鉴权与-base64">其他补充：接口鉴权与 Base64</h2>
+<h3 id="app-登录与接口安全">App 登录与接口安全</h3>
+<p>RESTful 接口通常是无状态的，常见做法是登录后下发 <code>token</code>，客户端在后续请求中携带该 <code>token</code>。为避免中间人劫持，实践中常见两种加固方案：</p>
+<ol>
+<li><strong>全链路 HTTPS（TLS）</strong>：通过加密与证书校验防止监听和篡改；</li>
+<li><strong>接口参数签名</strong>：结合客户端密钥与所有请求参数生成签名值随请求上送，由服务端校验防篡改。</li>
+</ol>
+<h3 id="base64-编码">Base64 编码</h3>
+<p>Base64 <strong>并不是加密算法</strong>，而是一种将二进制数据表示为 64 个基础 ASCII 字符（<code>a-z</code>、<code>A-Z</code>、<code>0-9</code>、<code>+</code>、<code>/</code>，加上补位符 <code>=</code>）的编码方式，便于在文本协议中安全传输。</p>
+<p>延伸阅读：<a href="http://www.ruanyifeng.com/blog/2008/06/base64.html">Base64 笔记 —— 阮一峰</a></p> </div> <aside class="toc-sidebar" aria-label="文章目录" data-astro-cid-gsbvazvt> <div class="toc-sticky" data-astro-cid-gsbvazvt> <div class="toc-title" data-astro-cid-gsbvazvt>目录</div> <ul class="toc-list" data-astro-cid-gsbvazvt> <li class="toc-item" data-astro-cid-gsbvazvt> <a href="#什么是加密" class="toc-link" data-toc-link="什么是加密" data-astro-cid-gsbvazvt> 什么是加密？ </a> </li><li class="toc-item" data-astro-cid-gsbvazvt> <a href="#分类" class="toc-link" data-toc-link="分类" data-astro-cid-gsbvazvt> 分类 </a> </li><li class="toc-item toc-sub" data-astro-cid-gsbvazvt> <a href="#1-密钥" class="toc-link" data-toc-link="1-密钥" data-astro-cid-gsbvazvt> 1. 密钥 </a> </li><li class="toc-item toc-sub" data-astro-cid-gsbvazvt> <a href="#2-对称加密" class="toc-link" data-toc-link="2-对称加密" data-astro-cid-gsbvazvt> 2. 对称加密 </a> </li><li class="toc-item" data-astro-cid-gsbvazvt> <a href="#3-非对称加密" class="toc-link" data-toc-link="3-非对称加密" data-astro-cid-gsbvazvt> 3. 非对称加密 </a> </li><li class="toc-item toc-sub" data-astro-cid-gsbvazvt> <a href="#31-加密过程alice-与-bob" class="toc-link" data-toc-link="31-加密过程alice-与-bob" data-astro-cid-gsbvazvt> 3.1 加密过程（Alice 与 Bob） </a> </li><li class="toc-item toc-sub" data-astro-cid-gsbvazvt> <a href="#32-存在的问题" class="toc-link" data-toc-link="32-存在的问题" data-astro-cid-gsbvazvt> 3.2 存在的问题 </a> </li><li class="toc-item toc-sub" data-astro-cid-gsbvazvt> <a href="#33-具体实现rsasecurityframework-与-openssl" class="toc-link" data-toc-link="33-具体实现rsasecurityframework-与-openssl" data-astro-cid-gsbvazvt> 3.3 具体实现（RSA、Security.framework 与 OpenSSL） </a> </li><li class="toc-item" data-astro-cid-gsbvazvt> <a href="#4-哈希函数" class="toc-link" data-toc-link="4-哈希函数" data-astro-cid-gsbvazvt> 4. 哈希函数 </a> </li><li class="toc-item" data-astro-cid-gsbvazvt> <a href="#5-数字签名与数字证书" class="toc-link" data-toc-link="5-数字签名与数字证书" data-astro-cid-gsbvazvt> 5. 数字签名与数字证书 </a> </li><li class="toc-item" data-astro-cid-gsbvazvt> <a href="#其他补充接口鉴权与-base64" class="toc-link" data-toc-link="其他补充接口鉴权与-base64" data-astro-cid-gsbvazvt> 其他补充：接口鉴权与 Base64 </a> </li><li class="toc-item toc-sub" data-astro-cid-gsbvazvt> <a href="#app-登录与接口安全" class="toc-link" data-toc-link="app-登录与接口安全" data-astro-cid-gsbvazvt> App 登录与接口安全 </a> </li><li class="toc-item toc-sub" data-astro-cid-gsbvazvt> <a href="#base64-编码" class="toc-link" data-toc-link="base64-编码" data-astro-cid-gsbvazvt> Base64 编码 </a> </li> </ul> </div> </aside> </div> <!-- Prev / Next Navigation --> <nav class="post-nav" aria-label="上下篇导航" data-astro-cid-gsbvazvt> <a href="/blog/bye-2017-hello-2026" class="card card-interactive post-nav-card" data-astro-cid-gsbvazvt> <span class="nav-dir" data-astro-cid-gsbvazvt>← 较新一篇</span> <strong data-astro-cid-gsbvazvt>Bye 2017, Hello 2026</strong> </a> <a href="/blog/2017-01-31-swift-first-look" class="card card-interactive post-nav-card post-nav-right" data-astro-cid-gsbvazvt> <span class="nav-dir" data-astro-cid-gsbvazvt>较早一篇 →</span> <strong data-astro-cid-gsbvazvt>Swift 初见</strong> </a> </nav> <section class="comments-section" aria-label="评论区" data-astro-cid-jvxsf75u> <h2 class="comments-heading" data-astro-cid-jvxsf75u>评论</h2> <div id="giscus-container" data-astro-cid-jvxsf75u></div> </section> <script>
+  (function initGiscus() {
+    const container = document.getElementById('giscus-container');
+    if (!container) return;
+
+    function getGiscusTheme() {
+      const current = document.documentElement.getAttribute('data-theme');
+      return current === 'dark' ? 'noborder_dark' : 'noborder_light';
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://giscus.app/client.js';
+    script.setAttribute('data-repo', 'maxluqing/maxluqing.github.io');
+    script.setAttribute('data-repo-id', 'R_kgDOWXLEvg');
+    script.setAttribute('data-category', 'Announcements');
+    script.setAttribute('data-category-id', 'DIC_kwDOWXLEvs4DNtSK');
+    script.setAttribute('data-mapping', 'pathname');
+    script.setAttribute('data-strict', '0');
+    script.setAttribute('data-reactions-enabled', '1');
+    script.setAttribute('data-emit-metadata', '0');
+    script.setAttribute('data-input-position', 'top');
+    script.setAttribute('data-theme', getGiscusTheme());
+    script.setAttribute('data-lang', 'zh-CN');
+    script.setAttribute('data-loading', 'lazy');
+    script.crossOrigin = 'anonymous';
+    script.async = true;
+
+    container.appendChild(script);
+
+    // Sync Giscus theme when user toggles site theme
+    const observer = new MutationObserver(() => {
+      const iframe = document.querySelector('iframe.giscus-frame');
+      if (!iframe || !iframe.contentWindow) return;
+      iframe.contentWindow.postMessage(
+        { giscus: { setConfig: { theme: getGiscusTheme() } } },
+        'https://giscus.app'
+      );
+    });
+
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+  })();
+</script>  </article>  </main> <footer class="site-footer" data-astro-cid-37fxchfa> <div class="container footer-inner" data-astro-cid-37fxchfa> <div data-astro-cid-37fxchfa>
+© 2015–2026 qing (@maxluqing) · Built with Astro
+</div> <div class="footer-links" data-astro-cid-37fxchfa> <a href="https://github.com/maxluqing" target="_blank" rel="noopener noreferrer" data-astro-cid-37fxchfa>GitHub</a> <a href="/rss.xml" data-astro-cid-37fxchfa>RSS</a> <a href="/sitemap-index.xml" data-astro-cid-37fxchfa>Sitemap</a> </div> </div> </footer>  <script>
+      const toggleBtn = document.getElementById('theme-toggle');
+      toggleBtn?.addEventListener('click', () => {
+        const current = document.documentElement.getAttribute('data-theme');
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('theme', next);
+      });
+    </script> </body> </html> <script>
+  // Add copy buttons to all code blocks
+  document.querySelectorAll('.prose pre.astro-code').forEach((pre) => {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'code-wrapper';
+    pre.parentNode?.insertBefore(wrapper, pre);
+    wrapper.appendChild(pre);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-code-btn';
+    btn.textContent = 'Copy';
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(pre.innerText);
+        btn.textContent = 'Copied!';
+        setTimeout(() => (btn.textContent = 'Copy'), 1600);
+      } catch {
+        btn.textContent = 'Failed';
+        setTimeout(() => (btn.textContent = 'Copy'), 1600);
+      }
+    });
+    wrapper.appendChild(btn);
+  });
+
+  // Scroll-spy for TOC
+  const tocLinks = Array.from(document.querySelectorAll('[data-toc-link]'));
+  if (tocLinks.length > 0) {
+    const headingEls = tocLinks
+      .map((link) => document.getElementById(link.dataset.tocLink || ''))
+      .filter(Boolean);
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const id = entry.target.id;
+            tocLinks.forEach((l) =>
+              l.classList.toggle('active', l.dataset.tocLink === id)
+            );
+          }
+        }
+      },
+      { rootMargin: '-80px 0px -70% 0px', threshold: 0 }
+    );
+
+    headingEls.forEach((el) => observer.observe(el));
+  }
+</script> 
